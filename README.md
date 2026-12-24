@@ -29,6 +29,17 @@ flowchart LR
 
 ---
 
+## CI/CD Pipeline
+
+```mermaid
+flowchart LR
+    Trigger["PR / Push to main"] --> Job1["Job 1: lint-and-security\nGitleaks · Compose Config · ShellCheck"]
+    Job1 --> Job2["Job 2: e2e-provision-and-test\nBuild UBI 9 · Boot 4 Containers · Run 6 E2E Tests · Teardown"]
+    Job2 -->|Merge to main only| Job3["Job 3: publish-image (CD)\nPush Immutable SHA + latest Image to GHCR"]
+```
+
+---
+
 ## Quick Start (From Scratch)
 
 **Prerequisites:** Docker & Docker Compose v2 (`docker compose`).
