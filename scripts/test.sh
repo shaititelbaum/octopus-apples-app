@@ -44,4 +44,9 @@ if echo "${NGINX_NETS}" | grep -q "backend-net"; then
   exit 1
 fi
 
-echo "==> ALL 5 TESTS PASSED (apples = 5, 4 DB docs, 2 LB replicas, isolated DB network)"
+echo "==> 6. Verifying Prometheus-compatible /metrics endpoint..."
+METRICS_BODY="$(curl -fsS "${BASE_URL}/metrics")"
+echo "${METRICS_BODY}" | grep -q "^apples_inventory_count 5$"
+echo "${METRICS_BODY}" | grep -q "^http_requests_total{"
+
+echo "==> ALL 6 TESTS PASSED (apples = 5, 4 DB docs, 2 LB replicas, isolated DB, /metrics OK)"
