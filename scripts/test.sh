@@ -39,6 +39,9 @@ echo "${MONGO_PORTS}" | grep -q '"27017/tcp":null'
 NGINX_NETS="$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' apples-lb)"
 echo "    NGINX networks: ${NGINX_NETS}"
 echo "${NGINX_NETS}" | grep -q "frontend-net"
-! echo "${NGINX_NETS}" | grep -q "backend-net"
+if echo "${NGINX_NETS}" | grep -q "backend-net"; then
+  echo "ERROR: apples-lb must not be attached to backend-net" >&2
+  exit 1
+fi
 
 echo "==> ALL 5 TESTS PASSED (apples = 5, 4 DB docs, 2 LB replicas, isolated DB network)"
