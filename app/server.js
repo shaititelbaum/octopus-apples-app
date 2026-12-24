@@ -10,6 +10,12 @@ const app = express();
 const client = new MongoClient(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
 
 let fruitsCollection;
+let httpRequestsTotal = 0;
+
+app.use((_req, _res, next) => {
+  httpRequestsTotal += 1;
+  next();
+});
 
 app.get("/health", async (_req, res) => {
   try {
@@ -17,6 +23,29 @@ app.get("/health", async (_req, res) => {
     res.status(200).json({ status: "ok", replica: os.hostname() });
   } catch (err) {
     res.status(503).json({ status: "error", message: err.message });
+  }
+});
+
+app.get("/metrics", async (_req, res) => {
+  try {
+    const doc = await fruitsCollection.findOne({ name: "apples" });
+    const appleCount = doc ? doc.qty : 0;
+    const lines = [
+      "# HELP apples_inventory_count Current number of apples in MongoDB",
+      "# TYPE apples_inventory_count gauge",
+      `apples_inventory_count ${appleCount}`,
+      "# HELP http_requests_total Total HTTP requests handled by this replica",
+      "# TYPE http_requests_total counter",
+      `http_requests_total{replica="${os.hostname()}"} ${httpRequestsTotal}`,
+      "# HELP process_uptime_seconds NodeJS process uptime in seconds",
+      "# TYPE process_uptime_seconds gauge",
+      `process_uptime_seconds ${Math.floor(process.uptime())}`,
+      ""
+    ];
+    res.set("Content-Type", "text/plain; version=0.0.4; charset=utf-8");
+    res.status(200).send(lines.join("\n"));
+  } catch (err) {
+    res.status(503).send(`# error querying mongodb: ${err.message}\n`);
   }
 });
 

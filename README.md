@@ -1,6 +1,6 @@
 # Apples Inventory — Containerized Web App (NodeJS + MongoDB + NGINX)
 
-[![CI - Lint, Security & Live E2E Verification](https://github.com/shaititelbaum/octopus-apples-app/actions/workflows/ci.yml/badge.svg)](https://github.com/shaititelbaum/octopus-apples-app/actions/workflows/ci.yml)
+[![CI/CD - Security, Lint, Live E2E & GHCR Publish](https://github.com/shaititelbaum/octopus-apples-app/actions/workflows/ci.yml/badge.svg)](https://github.com/shaititelbaum/octopus-apples-app/actions/workflows/ci.yml)
 
 A containerized, IaC-provisioned `"Hello World! 🍎"` web application that queries a seeded MongoDB database and renders the live apple count (`5`), fronted by an NGINX round-robin load balancer across two Red Hat UBI 9 NodeJS replicas with isolated frontend/backend Docker networks and automated GitHub Actions E2E testing.
 
@@ -81,7 +81,8 @@ octopus-apples-app/
 - **Red Hat UBI 9 Minimal (`registry.access.redhat.com/ubi9/nodejs-20-minimal:9.5`):** Enterprise RHEL 9 base with minimal attack surface, pinned image version (no `:latest`), and non-root `USER 1001` (`1001:0` OpenShift-compatible permissions).
 - **2-Network Isolation (`frontend-net` vs. `backend-net`):** Only `nginx` publishes a host port (`8080:80`). `mongodb` has no published host port and sits exclusively on `backend-net` — unreachable from the host and unreachable even from `nginx`.
 - **Startup Ordering & Real Healthchecks:** `mongodb` runs a `mongosh` ping healthcheck; both NodeJS replicas wait for `mongodb` (`service_healthy`) and expose `/health` probed via Node's built-in `fetch` (no need to install `curl` into the minimal image); `nginx` waits for both app replicas to be healthy.
-- **Automated Verification & CI/CD:** GitHub Actions runs Gitleaks, ShellCheck, and `docker compose config`, then provisions the entire stack from scratch on Ubuntu and executes `./scripts/test.sh`.
+- **Observability-Ready (`/metrics`):** Exposes a native Prometheus exposition endpoint (`GET /metrics`) reporting live `apples_inventory_count`, per-replica `http_requests_total`, and `process_uptime_seconds` — ready to be scraped by Prometheus or OpenShift monitoring without bloating local startup with extra containers.
+- **Full CI/CD Pipeline (GitHub Actions + GHCR):** On every PR and push, GitHub Actions runs Gitleaks, ShellCheck, `docker compose config`, and full from-scratch provisioning + all 6 live E2E tests on Ubuntu. On merges to `main`, it automatically builds and publishes an immutable commit-SHA-tagged Red Hat UBI 9 image (`ghcr.io/shaititelbaum/octopus-apples-app:sha-<commit>`) using least-privilege `GITHUB_TOKEN` (`packages: write`).
 
 ---
 

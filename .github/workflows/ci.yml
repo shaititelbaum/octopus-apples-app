@@ -1,10 +1,13 @@
-name: CI - Lint, Security & Live E2E Verification
+name: CI/CD - Security, Lint, Live E2E & GHCR Publish
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   lint-and-security:
@@ -42,3 +45,31 @@ jobs:
       - name: Tear down stack cleanly
         if: always()
         run: docker compose down -v --remove-orphans
+
+  publish-image:
+    runs-on: ubuntu-latest
+    needs: e2e-provision-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push immutable SHA-tagged UBI 9 image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app
+          file: ./app/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+            ghcr.io/${{ github.repository }}:latest
